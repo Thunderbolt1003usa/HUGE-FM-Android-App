@@ -31,7 +31,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 
 class MainActivity : ComponentActivity() {
-    private var controllerFuture: ListenableFuture<MediaController>? = null
+    private var controllerFuture by mutableStateOf<ListenableFuture<MediaController>?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity() {
         controllerFuture?.let {
             MediaController.releaseFuture(it)
         }
+        controllerFuture = null
     }
 }
 
@@ -69,36 +70,54 @@ fun RadioPlayerScreen(controllerFuture: ListenableFuture<MediaController>?) {
     var controller by remember { mutableStateOf<MediaController?>(null) }
 
     LaunchedEffect(controllerFuture) {
-        controllerFuture?.addListener({
-            val c = controllerFuture.get()
-            controller = c
-            isPlaying = c.isPlaying
-            
-            c.addListener(object : Player.Listener {
-                override fun onIsPlayingChanged(playing: Boolean) {
-                    isPlaying = playing
-                }
+        if (controllerFuture == null) {
+            controller = null
+            isPlaying = false
+            return@LaunchedEffect
+        }
+        controllerFuture.addListener({
+            if (controllerFuture.isCancelled) return@addListener
+            val c = try { controllerFuture.get() } catch (e: Exception) { null }
+            if (c != null) {
+                controller = c
+                isPlaying = c.isPlaying
+                
+                c.addListener(object : Player.Listener {
+                    override fun onIsPlayingChanged(playing: Boolean) {
+                        isPlaying = playing
+                    }
 
-                override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
-                    val title = mediaMetadata.title?.toString()
-                    val artist = mediaMetadata.artist?.toString()
-                    
-                    if (!title.isNullOrEmpty() && title != "HUGE FM") {
-                        if (title.contains(" - ")) {
-                            val parts = title.split(" - ", limit = 2)
-                            currentArtist = parts[0]
-                            currentSong = parts[1]
-                        } else {
-                            currentSong = title
-                            currentArtist = artist ?: "HUGE FM"
+                    override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+                        val title = mediaMetadata.title?.toString()
+                        val artist = mediaMetadata.artist?.toString()
+                        
+                        if (!title.isNullOrEmpty() && title != "HUGE FM") {
+                            if (title.contains(" - ")) {
+                                val parts = title.split(" - ", limit = 2)
+                                currentArtist = parts[0]
+                                currentSong = parts[1]
+                            } else {
+                                currentSong = title
+                                currentArtist = artist ?: "HUGE FM"
+                            }
                         }
                     }
+                })
+                
+                val meta = c.mediaMetadata
+                val title = meta.title?.toString()
+                val artist = meta.artist?.toString()
+                if (!title.isNullOrEmpty() && title != "HUGE FM") {
+                    if (title.contains(" - ")) {
+                        val parts = title.split(" - ", limit = 2)
+                        currentArtist = parts[0]
+                        currentSong = parts[1]
+                    } else {
+                        currentSong = title
+                        currentArtist = artist ?: "HUGE FM"
+                    }
                 }
-            })
-            
-            val meta = c.mediaMetadata
-            currentSong = meta.title?.toString() ?: "HUGE FM Live"
-            currentArtist = meta.artist?.toString() ?: "Internet Radio"
+            }
         }, MoreExecutors.directExecutor())
     }
 
