@@ -8,10 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -146,7 +143,7 @@ fun RadioPlayerScreen(controllerFuture: ListenableFuture<MediaController>?) {
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.Radio,
+                    painter = painterResource(id = R.drawable.ic_radio_24),
                     contentDescription = null,
                     modifier = Modifier.size(120.dp),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer
@@ -187,7 +184,9 @@ fun RadioPlayerScreen(controllerFuture: ListenableFuture<MediaController>?) {
                 contentPadding = PaddingValues(0.dp)
             ) {
                 Icon(
-                    imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                    painter = painterResource(
+                        id = if (isPlaying) R.drawable.ic_pause_24 else R.drawable.ic_play_24
+                    ),
                     contentDescription = if (isPlaying) "Pause" else "Play",
                     modifier = Modifier.size(48.dp)
                 )
